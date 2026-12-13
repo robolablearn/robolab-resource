@@ -40,12 +40,15 @@ class ResourceServer extends Emitter{
         this.extensionsIndexData = {};
     }
 
-    // If the id is the same, cached data is used first
+    // Robolab: if the id is the same, the built-in data is used first. The
+    // built-in resources are Robolab's own (the Mieo, its sensors and its
+    // changes to OpenBlock's extensions); the cache holds what the resource
+    // updater downloads from OpenBlock, which may only add what they lack.
     mergeData (cacheData, builtinData, attributes) {
         const resultMap = new Map();
 
-        cacheData.forEach(item => resultMap.set(item[`${attributes}`], item));
-        builtinData.forEach(item => {
+        builtinData.forEach(item => resultMap.set(item[`${attributes}`], item));
+        cacheData.forEach(item => {
             if (!resultMap.has(item[`${attributes}`])) {
                 resultMap.set(item[`${attributes}`], item);
             }
@@ -113,8 +116,10 @@ class ResourceServer extends Emitter{
             res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
             next();
         });
-        this._app.use(express.static(`${this._cacheResourcesPath}`));
+        // Built-in first, as in mergeData: an extension's files come from the
+        // same place as its entry in the list.
         this._app.use(express.static(`${this._builtinResourcesPath}`));
+        this._app.use(express.static(`${this._cacheResourcesPath}`));
 
         this._app.get('/', (req, res) => {
             res.send(SERVER_NAME);
